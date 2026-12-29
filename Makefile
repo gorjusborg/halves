@@ -6,7 +6,8 @@ PREFIX    ?= $(HOME)/Applications
 BUNDLE    := build/$(APP).app
 INSTALLED := $(PREFIX)/$(APP).app
 
-CFLAGS := -O2 -fobjc-arc -Wall -Wextra -mmacosx-version-min=13.0
+ARCHS  := -arch arm64 -arch x86_64
+CFLAGS := -O2 -fobjc-arc -Wall -Wextra -mmacosx-version-min=13.0 $(ARCHS)
 
 # Code shared by the app and the tests.
 LIB_SRCS := geometry.m hotkey.m
@@ -31,8 +32,12 @@ $(BUNDLE): halves.m $(LIB_SRCS) $(LIB_HDRS) Info.plist
 	codesign --force --sign "$(IDENTITY)" $@
 
 # Unit tests (XCTest) for the code in LIB_SRCS. Needs Xcode, not just the Command Line Tools.
+# Runs the tests natively, then the Intel slice under Rosetta (skipped if Rosetta is not installed).
 test: $(TEST_EXE)
 	xcrun xctest $(TEST_BUNDLE)
+	@if arch -x86_64 /usr/bin/true 2>/dev/null; then \
+	    echo "== x86_64 (Rosetta) =="; arch -x86_64 xcrun xctest $(TEST_BUNDLE); \
+	else echo "Rosetta not installed; skipping x86_64 tests"; fi
 
 # The target is the executable, not the bundle, so a failed compile is retried.
 $(TEST_EXE): $(TEST_SRCS) $(LIB_SRCS) $(LIB_HDRS) tests/Info.plist

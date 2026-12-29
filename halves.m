@@ -15,6 +15,7 @@
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import <Carbon/Carbon.h>
+#import <ServiceManagement/ServiceManagement.h>
 
 typedef NS_ENUM(UInt32, Action) {
     ActionLeft = 1,
@@ -501,6 +502,18 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
     [self addItem:@"Open Config…" action:@selector(openConfig:) key:@"," to:menu];
     [self addItem:@"Reload Config" action:@selector(reloadConfig:) key:@"r" to:menu];
     [menu addItem:NSMenuItem.separatorItem];
+
+    // Read the status each time: it can also be changed in System Settings.
+    SMAppServiceStatus status = SMAppService.mainAppService.status;
+    NSMenuItem *login = [self addItem:@"Start at Login" action:@selector(toggleStartAtLogin:) key:@"" to:menu];
+    login.state = status == SMAppServiceStatusEnabled ? NSControlStateValueOn : NSControlStateValueOff;
+    if (status == SMAppServiceStatusRequiresApproval) {
+        // Registered, but the user switched it off in System Settings.
+        login.title = @"Start at Login (Off in System Settings)…";
+        login.state = NSControlStateValueMixed;
+    }
+    [menu addItem:NSMenuItem.separatorItem];
+
     NSMenuItem *quit = [self addItem:@"Quit Halves" action:@selector(terminate:) key:@"q" to:menu];
     quit.target = NSApp;
 }
@@ -532,6 +545,25 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
 - (void)reloadConfig:(id)sender {
     (void)sender;
     [self loadConfig];
+}
+
+- (void)toggleStartAtLogin:(id)sender {
+    (void)sender;
+    SMAppService *service = SMAppService.mainAppService;
+    if (service.status == SMAppServiceStatusRequiresApproval) {
+        // Only the user can switch it back on, in System Settings.
+        [SMAppService openSystemSettingsLoginItems];
+        return;
+    }
+    NSError *error;
+    BOOL ok = service.status == SMAppServiceStatusEnabled ? [service unregisterAndReturnError:&error]
+                                                          : [service registerAndReturnError:&error];
+    if (!ok) {
+        NSLog(@"halves: could not change Start at Login: %@", error);
+        // A menu bar app is never frontmost; bring it forward so the alert is visible.
+        [NSApp activateIgnoringOtherApps:YES];
+        [[NSAlert alertWithError:error] runModal];
+    }
 }
 
 @end

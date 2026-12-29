@@ -16,10 +16,16 @@ beyond the macOS SDK.
 ```sh
 make            # build and sign build/Halves.app
 make run        # run it in the foreground
-make install    # copy to ~/Applications and start at login (LaunchAgent)
+make install    # copy to ~/Applications and start it from there
+make restart    # quit and reopen the installed copy
 make uninstall
 make log        # follow its log
 ```
+
+To start Halves when you log in, choose "Start at Login" in its menu bar menu.
+Do this from the installed copy: the login item remembers where the app was
+when you turned it on. Turn it off before `make uninstall`, or System Settings
+▸ General ▸ Login Items keeps an entry for the deleted app.
 
 Signing uses the first "Apple Development" identity in your keychain
 (override with `make IDENTITY="..."`). A stable signature keeps the
@@ -56,6 +62,8 @@ turn the menu bar icon into a warning triangle and are listed in its menu.
 
 ## Menu bar
 
-Open Config…, Reload Config, Quit Halves. Quit stays quit until the next login
-(the LaunchAgent only restarts Halves after a crash) or until you open
-`~/Applications/Halves.app`.
+Open Config…, Reload Config, Start at Login, Quit Halves. Start at Login can
+also be switched off in System Settings ▸ General ▸ Login Items; the menu then
+shows it as off there, and choosing it opens that page. Quit stays quit until
+the next login (if Start at Login is on) or until you open
+`~/Applications/Halves.app`. Halves is not restarted if it crashes.

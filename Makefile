@@ -1,16 +1,14 @@
 APP       := Halves
 EXE       := halves
-BUNDLE_ID := $(shell /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' Info.plist)
 # First "Apple Development" identity in the keychain; override with IDENTITY=...
 IDENTITY  ?= $(shell security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ { print $$2; exit }')
 PREFIX    ?= $(HOME)/Applications
-AGENT     := $(HOME)/Library/LaunchAgents/$(BUNDLE_ID).plist
-DOMAIN     = gui/$(shell id -u)
 BUNDLE    := build/$(APP).app
+INSTALLED := $(PREFIX)/$(APP).app
 
 CFLAGS := -O2 -fobjc-arc -Wall -Wextra -mmacosx-version-min=13.0
 
-.PHONY: all run install uninstall restart log clean
+.PHONY: all run install uninstall restart stop log clean
 
 all: $(BUNDLE)
 
@@ -19,30 +17,32 @@ $(BUNDLE): halves.m Info.plist
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS
 	cp Info.plist $@/Contents/Info.plist
-	clang $(CFLAGS) -framework AppKit -framework Carbon -o $@/Contents/MacOS/$(EXE) halves.m
+	clang $(CFLAGS) -framework AppKit -framework Carbon -framework ServiceManagement \
+	    -o $@/Contents/MacOS/$(EXE) halves.m
 	codesign --force --sign "$(IDENTITY)" $@
 
 # Run in the foreground from the build directory. Exits at once if another copy is running.
 run: $(BUNDLE)
 	$(BUNDLE)/Contents/MacOS/$(EXE)
 
-install: $(BUNDLE)
-	-launchctl bootout $(DOMAIN)/$(BUNDLE_ID) 2>/dev/null
-	mkdir -p "$(PREFIX)" "$(dir $(AGENT))"
-	rm -rf "$(PREFIX)/$(APP).app"
+# Copy to ~/Applications and start it there. Turn on "Start at Login" from its menu.
+install: $(BUNDLE) stop
+	mkdir -p "$(PREFIX)"
+	rm -rf "$(INSTALLED)"
 	cp -R $(BUNDLE) "$(PREFIX)/"
-	sed -e 's|@LABEL@|$(BUNDLE_ID)|' \
-	    -e 's|@PROGRAM@|$(PREFIX)/$(APP).app/Contents/MacOS/$(EXE)|' \
-	    launchagent.plist.in > "$(AGENT)"
-	launchctl bootstrap $(DOMAIN) "$(AGENT)"
+	open "$(INSTALLED)"
 
-restart:
-	launchctl kickstart -k $(DOMAIN)/$(BUNDLE_ID)
+restart: stop
+	open "$(INSTALLED)"
 
-uninstall:
-	-launchctl bootout $(DOMAIN)/$(BUNDLE_ID)
-	rm -f "$(AGENT)"
-	rm -rf "$(PREFIX)/$(APP).app"
+# Quit any running copy and wait for it to exit (a new copy quits if an old one is running).
+stop:
+	-pkill -x $(EXE)
+	@while pgrep -qx $(EXE); do sleep 0.1; done
+
+# Turn off "Start at Login" in the menu first, or System Settings keeps a stale entry.
+uninstall: stop
+	rm -rf "$(INSTALLED)"
 
 log:
 	log stream --style compact --predicate 'process == "$(EXE)"'

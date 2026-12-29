@@ -1,0 +1,5 @@
+-xobjective-c
+-fobjc-arc
+-mmacosx-version-min=13.0
+-Wall
+-Wextra

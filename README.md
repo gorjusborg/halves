@@ -1,7 +1,7 @@
 # Halves
 
 Snap the focused window to the left or right half of the screen, and keep
-pushing it across displays. A single Objective-C file with no dependencies
+pushing it across displays. A few Objective-C files with no dependencies
 beyond the macOS SDK.
 
 | Action     | Default     | Behaviour                                                       |
@@ -20,6 +20,7 @@ make install    # copy to ~/Applications and start it from there
 make restart    # quit and reopen the installed copy
 make uninstall
 make log        # follow its log
+make test       # run the unit tests (needs Xcode)
 ```
 
 To start Halves when you log in, choose "Start at Login" in its menu bar menu.

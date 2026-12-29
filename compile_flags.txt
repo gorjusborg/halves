@@ -3,3 +3,5 @@
 -mmacosx-version-min=13.0
 -Wall
 -Wextra
+-I.
+-F/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks

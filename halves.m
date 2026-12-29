@@ -17,6 +17,9 @@
 #import <Carbon/Carbon.h>
 #import <ServiceManagement/ServiceManagement.h>
 
+#import "geometry.h"
+#import "hotkey.h"
+
 typedef NS_ENUM(UInt32, Action) {
     ActionLeft = 1,
     ActionRight,
@@ -40,11 +43,6 @@ static NSString *const kDefaultHotkeys[] = {
 };
 
 static const OSType kHotKeySignature = 0x686C7673; // 'hlvs'
-
-// How close a window must be to a target frame to count as "already there".
-// Size is looser because some apps (terminals, editors) resize in fixed steps.
-static const CGFloat kOriginTolerance = 2.0;
-static const CGFloat kSizeTolerance = 24.0;
 
 static const CGRect kLeftHalf = {{0.0, 0.0}, {0.5, 1.0}};
 static const CGRect kRightHalf = {{0.5, 0.0}, {0.5, 1.0}};
@@ -71,60 +69,26 @@ static CGRect Flip(NSRect r) {
 static CGRect FullFrame(NSScreen *s) { return Flip(s.frame); }
 static CGRect UsableFrame(NSScreen *s) { return Flip(s.visibleFrame); }
 
-static CGRect ToUnit(CGRect r, CGRect s) {
-    return CGRectMake((r.origin.x - s.origin.x) / s.size.width,
-                      (r.origin.y - s.origin.y) / s.size.height,
-                      r.size.width / s.size.width,
-                      r.size.height / s.size.height);
-}
-
-static CGRect FromUnit(CGRect u, CGRect s) {
-    return CGRectMake(round(s.origin.x + u.origin.x * s.size.width),
-                      round(s.origin.y + u.origin.y * s.size.height),
-                      round(u.size.width * s.size.width),
-                      round(u.size.height * s.size.height));
-}
-
-static BOOL Matches(CGRect a, CGRect b) {
-    return fabs(a.origin.x - b.origin.x) <= kOriginTolerance &&
-           fabs(a.origin.y - b.origin.y) <= kOriginTolerance &&
-           fabs(a.size.width - b.size.width) <= kSizeTolerance &&
-           fabs(a.size.height - b.size.height) <= kSizeTolerance;
+static NSArray<NSValue *> *FullFrames(NSArray<NSScreen *> *screens) {
+    NSMutableArray *frames = [NSMutableArray arrayWithCapacity:screens.count];
+    for (NSScreen *s in screens) [frames addObject:[NSValue valueWithRect:FullFrame(s)]];
+    return frames;
 }
 
 // The display the window overlaps most.
 static NSScreen *ScreenForFrame(CGRect frame) {
-    NSScreen *best = nil;
-    CGFloat bestArea = 0;
-    for (NSScreen *s in NSScreen.screens) {
-        CGRect i = CGRectIntersection(frame, FullFrame(s));
-        CGFloat area = CGRectIsNull(i) ? 0 : i.size.width * i.size.height;
-        if (area > bestArea) {
-            bestArea = area;
-            best = s;
-        }
-    }
-    return best ?: NSScreen.mainScreen;
+    NSArray<NSScreen *> *screens = NSScreen.screens;
+    NSUInteger i = IndexOfMostOverlap(frame, FullFrames(screens));
+    return i == NSNotFound ? NSScreen.mainScreen : screens[i];
 }
 
 // The nearest display entirely to the west (direction < 0) or east (> 0).
 static NSScreen *NeighborScreen(NSScreen *current, int direction) {
-    CGRect cur = FullFrame(current);
-    NSScreen *best = nil;
-    CGFloat bestScore = CGFLOAT_MAX;
-    for (NSScreen *s in NSScreen.screens) {
-        if (s == current) continue;
-        CGRect f = FullFrame(s);
-        CGFloat gap = direction < 0 ? CGRectGetMinX(cur) - CGRectGetMaxX(f)
-                                    : CGRectGetMinX(f) - CGRectGetMaxX(cur);
-        if (gap < -1) continue; // not in that direction
-        CGFloat score = gap + fabs(CGRectGetMidY(f) - CGRectGetMidY(cur));
-        if (score < bestScore) {
-            bestScore = score;
-            best = s;
-        }
-    }
-    return best;
+    NSArray<NSScreen *> *screens = NSScreen.screens;
+    NSUInteger cur = [screens indexOfObjectIdenticalTo:current];
+    if (cur == NSNotFound) return nil;
+    NSUInteger i = IndexOfNeighbor(cur, FullFrames(screens), direction);
+    return i == NSNotFound ? nil : screens[i];
 }
 
 #pragma mark - Accessibility
@@ -240,44 +204,7 @@ static void Perform(Action action) {
     }
 }
 
-#pragma mark - Hotkey parsing
-//
-// A hotkey is "mod+mod+key", case-insensitive, e.g. "cmd+left", "ctrl+alt+h",
-// "cmd+shift+]", "f13". Named keys have fixed key codes. Single characters are
-// looked up in the current keyboard layout, so "cmd+h" means the key that types
-// h on your layout, not the key where h sits on a US keyboard.
-
-static NSDictionary<NSString *, NSNumber *> *NamedKeys(void) {
-    static NSDictionary *keys;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSMutableDictionary *m = [@{
-            @"left" : @(kVK_LeftArrow),
-            @"right" : @(kVK_RightArrow),
-            @"up" : @(kVK_UpArrow),
-            @"down" : @(kVK_DownArrow),
-            @"return" : @(kVK_Return),
-            @"enter" : @(kVK_ANSI_KeypadEnter),
-            @"tab" : @(kVK_Tab),
-            @"space" : @(kVK_Space),
-            @"escape" : @(kVK_Escape),
-            @"esc" : @(kVK_Escape),
-            @"delete" : @(kVK_Delete),
-            @"backspace" : @(kVK_Delete),
-            @"forwarddelete" : @(kVK_ForwardDelete),
-            @"home" : @(kVK_Home),
-            @"end" : @(kVK_End),
-            @"pageup" : @(kVK_PageUp),
-            @"pagedown" : @(kVK_PageDown),
-        } mutableCopy];
-        const int fkeys[] = {kVK_F1,  kVK_F2,  kVK_F3,  kVK_F4,  kVK_F5,  kVK_F6,  kVK_F7,
-                             kVK_F8,  kVK_F9,  kVK_F10, kVK_F11, kVK_F12, kVK_F13, kVK_F14,
-                             kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20};
-        for (int i = 0; i < 20; i++) m[[NSString stringWithFormat:@"f%d", i + 1]] = @(fkeys[i]);
-        keys = m;
-    });
-    return keys;
-}
+#pragma mark - Hotkeys
 
 // Character -> key code for the current (ASCII-capable) keyboard layout.
 static NSDictionary<NSString *, NSNumber *> *LayoutKeys(void) {
@@ -301,42 +228,6 @@ static NSDictionary<NSString *, NSNumber *> *LayoutKeys(void) {
     }
     CFRelease(source);
     return m;
-}
-
-static BOOL ParseHotkey(NSString *spec, NSDictionary *layoutKeys, UInt32 *keyCode, UInt32 *modifiers,
-                        NSString **error) {
-    NSString *s = [[spec lowercaseString] stringByReplacingOccurrencesOfString:@" " withString:@""];
-    NSString *keyName, *modPart;
-    if ([s hasSuffix:@"++"] || [s isEqualToString:@"+"]) { // the "+" key itself
-        keyName = @"+";
-        modPart = [s substringToIndex:s.length - 1];
-    } else {
-        NSRange r = [s rangeOfString:@"+" options:NSBackwardsSearch];
-        keyName = r.location == NSNotFound ? s : [s substringFromIndex:NSMaxRange(r)];
-        modPart = r.location == NSNotFound ? @"" : [s substringToIndex:r.location];
-    }
-
-    UInt32 mods = 0;
-    for (NSString *m in [modPart componentsSeparatedByString:@"+"]) {
-        if (m.length == 0) continue;
-        if ([m isEqualToString:@"cmd"] || [m isEqualToString:@"command"]) mods |= cmdKey;
-        else if ([m isEqualToString:@"ctrl"] || [m isEqualToString:@"control"]) mods |= controlKey;
-        else if ([m isEqualToString:@"alt"] || [m isEqualToString:@"opt"] || [m isEqualToString:@"option"]) mods |= optionKey;
-        else if ([m isEqualToString:@"shift"]) mods |= shiftKey;
-        else {
-            *error = [NSString stringWithFormat:@"unknown modifier \"%@\"", m];
-            return NO;
-        }
-    }
-
-    NSNumber *code = NamedKeys()[keyName] ?: layoutKeys[keyName];
-    if (!code) {
-        *error = keyName.length ? [NSString stringWithFormat:@"unknown key \"%@\"", keyName] : @"missing key";
-        return NO;
-    }
-    *keyCode = code.unsignedIntValue;
-    *modifiers = mods;
-    return YES;
 }
 
 #pragma mark - Controller

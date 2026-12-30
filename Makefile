@@ -6,6 +6,12 @@ PREFIX    ?= $(HOME)/Applications
 BUNDLE    := build/$(APP).app
 INSTALLED := $(PREFIX)/$(APP).app
 
+# Local builds get their own bundle ID (com.example.halves.dev), so macOS keeps
+# their Accessibility permission and login item apart from the released app's,
+# which is signed with a different certificate. Releases clear the suffix.
+BUNDLE_ID_SUFFIX ?= .dev
+BUNDLE_ID := $(shell /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Info.plist)$(BUNDLE_ID_SUFFIX)
+
 # The version comes from git, not from any file. On a release tag vX.Y.Z it is
 # X.Y.Z; past one it is X.Y.Z-N-g<commit>, with -dirty for uncommitted changes;
 # with no tag yet, 0.0.0-g<commit>. Without git (e.g. a source archive), pass
@@ -15,7 +21,8 @@ VERSION      ?= $(if $(filter v%,$(GIT_DESCRIBE)),$(patsubst v%,%,$(GIT_DESCRIBE
 # CFBundleVersion must be numbers and dots, so it is the version up to the first
 # "-": the last release, X.Y.Z (0.0.0 before the first).
 BUNDLE_VERSION := $(firstword $(subst -, ,$(VERSION)))
-# Changes whenever the version does, so the bundle is rebuilt after tagging.
+# Changes whenever the version or bundle ID does, so the bundle is rebuilt after
+# tagging or switching between local and release builds.
 VERSION_STAMP := build/version
 
 ARCHS  := -arch arm64 -arch x86_64
@@ -45,6 +52,7 @@ $(BUNDLE): halves.m $(LIB_SRCS) $(LIB_HDRS) Info.plist $(MENUBAR_PDF) $(APP_ICON
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources
 	cp Info.plist $@/Contents/Info.plist
+	plutil -replace CFBundleIdentifier -string "$(BUNDLE_ID)" $@/Contents/Info.plist
 	plutil -replace CFBundleShortVersionString -string "$(VERSION)" $@/Contents/Info.plist
 	plutil -replace CFBundleVersion -string "$(BUNDLE_VERSION)" $@/Contents/Info.plist
 	cp $(MENUBAR_PDF) $(APP_ICON) $@/Contents/Resources/
@@ -55,10 +63,10 @@ $(BUNDLE): halves.m $(LIB_SRCS) $(LIB_HDRS) Info.plist $(MENUBAR_PDF) $(APP_ICON
 
 $(VERSION_STAMP): FORCE
 	@mkdir -p build
-	@echo "$(VERSION)" | cmp -s - $@ || echo "$(VERSION)" > $@
+	@echo "$(VERSION) $(BUNDLE_ID)" | cmp -s - $@ || echo "$(VERSION) $(BUNDLE_ID)" > $@
 
 version:
-	@echo "$(VERSION)"
+	@echo "$(VERSION) $(BUNDLE_ID)"
 
 $(RENDER): tools/render.m
 	@mkdir -p build

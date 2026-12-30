@@ -68,8 +68,8 @@ turn the menu bar icon into a warning triangle and are listed in its menu.
 
 ## Menu bar
 
-Open Config…, Show Config in Finder, Reload Config, Start at Login, Quit
-Halves. Start at Login can
+Open Config…, Show Config in Finder, Reload Config, Start at Login, About
+Halves (version, copyright and license), Quit Halves. Start at Login can
 also be switched off in System Settings ▸ General ▸ Login Items; the menu then
 shows it as off there, and choosing it opens that page. Quit stays quit until
 the next login (if Start at Login is on) or until you open

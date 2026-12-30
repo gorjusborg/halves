@@ -9,8 +9,8 @@
 //
 // Hotkeys come from ~/.config/halves/config.json (see README.md), which is
 // read at launch and again on Reload Config. A menu bar icon offers Open Config,
-// Show Config in Finder, Reload Config, Start at Login and Quit, and turns into
-// a warning when something is wrong.
+// Show Config in Finder, Reload Config, Start at Login, About and Quit, and
+// turns into a warning when something is wrong.
 //
 // Frameworks only: AppKit (screens, menu bar, run loop), ApplicationServices
 // (Accessibility), Carbon (global hotkeys, keyboard layout), ServiceManagement
@@ -417,8 +417,37 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
     }
     [menu addItem:NSMenuItem.separatorItem];
 
+    [self addItem:@"About Halves" action:@selector(showAbout:) key:@"" to:menu];
     NSMenuItem *quit = [self addItem:@"Quit Halves" action:@selector(terminate:) key:@"q" to:menu];
     quit.target = NSApp;
+}
+
+// The standard About panel: icon, name and version from Info.plist, the
+// copyright from NSHumanReadableCopyright, and the license notice below.
+- (void)showAbout:(id)sender {
+    (void)sender;
+    NSMutableParagraphStyle *centered = [[NSMutableParagraphStyle alloc] init];
+    centered.alignment = NSTextAlignmentCenter;
+    NSDictionary *attrs = @{
+        NSFontAttributeName : [NSFont systemFontOfSize:NSFont.smallSystemFontSize],
+        NSForegroundColorAttributeName : NSColor.secondaryLabelColor,
+        NSParagraphStyleAttributeName : centered,
+    };
+    NSMutableAttributedString *credits = [[NSMutableAttributedString alloc]
+        initWithString:@"Halves is free software, licensed under the "
+            attributes:attrs];
+    NSMutableDictionary *link = [attrs mutableCopy];
+    link[NSLinkAttributeName] = [NSURL URLWithString:@"https://www.gnu.org/licenses/gpl-3.0.html"];
+    [credits appendAttributedString:[[NSAttributedString alloc] initWithString:@"GNU General Public License v3"
+                                                                    attributes:link]];
+    [credits appendAttributedString:[[NSAttributedString alloc]
+                                        initWithString:@" or later. It comes with ABSOLUTELY NO WARRANTY. "
+                                                       @"You may redistribute it under the terms of that license."
+                                            attributes:attrs]];
+
+    // A menu bar app is never frontmost; bring it forward so the panel is visible.
+    [NSApp activateIgnoringOtherApps:YES];
+    [NSApp orderFrontStandardAboutPanelWithOptions:@{NSAboutPanelOptionCredits : credits}];
 }
 
 - (void)openAccessibility:(id)sender {

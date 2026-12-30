@@ -442,8 +442,10 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
                                                                     attributes:link]];
     [credits appendAttributedString:[[NSAttributedString alloc]
                                         initWithString:@" or later. It comes with ABSOLUTELY NO WARRANTY. "
-                                                       @"You may redistribute it under the terms of that license."
+                                                       @"You may redistribute it under the terms of that license.\n\n"
                                             attributes:attrs]];
+    link[NSLinkAttributeName] = [NSURL URLWithString:@"https://github.com/gorjusborg/halves"];
+    [credits appendAttributedString:[[NSAttributedString alloc] initWithString:@"Source code" attributes:link]];
 
     // A menu bar app is never frontmost; bring it forward so the panel is visible.
     [NSApp activateIgnoringOtherApps:YES];

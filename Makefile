@@ -6,6 +6,18 @@ PREFIX    ?= $(HOME)/Applications
 BUNDLE    := build/$(APP).app
 INSTALLED := $(PREFIX)/$(APP).app
 
+# The version comes from git, not from any file. On a release tag vX.Y.Z it is
+# X.Y.Z; past one it is X.Y.Z-N-g<commit>, with -dirty for uncommitted changes;
+# with no tag yet, 0.0.0-g<commit>. Without git (e.g. a source archive), pass
+# it: make VERSION=1.2.3
+GIT_DESCRIBE := $(shell git describe --tags --match 'v[0-9]*' --dirty --always 2>/dev/null)
+VERSION      ?= $(if $(filter v%,$(GIT_DESCRIBE)),$(patsubst v%,%,$(GIT_DESCRIBE)),0.0.0-g$(or $(GIT_DESCRIBE),unknown))
+# CFBundleVersion must be numbers and dots, so it is the version up to the first
+# "-": the last release, X.Y.Z (0.0.0 before the first).
+BUNDLE_VERSION := $(firstword $(subst -, ,$(VERSION)))
+# Changes whenever the version does, so the bundle is rebuilt after tagging.
+VERSION_STAMP := build/version
+
 ARCHS  := -arch arm64 -arch x86_64
 CFLAGS := -O2 -fobjc-arc -Wall -Wextra -mmacosx-version-min=13.0 $(ARCHS)
 
@@ -24,20 +36,29 @@ RENDER      := build/render
 MENUBAR_PDF := build/menubar.pdf
 APP_ICON    := build/AppIcon.icns
 
-.PHONY: all run test install uninstall restart stop log clean
+.PHONY: all run test install uninstall restart stop log clean version FORCE
 
 all: $(BUNDLE)
 
-$(BUNDLE): halves.m $(LIB_SRCS) $(LIB_HDRS) Info.plist $(MENUBAR_PDF) $(APP_ICON)
+$(BUNDLE): halves.m $(LIB_SRCS) $(LIB_HDRS) Info.plist $(MENUBAR_PDF) $(APP_ICON) $(VERSION_STAMP)
 	@test -n "$(IDENTITY)" || { echo "no code signing identity found; set IDENTITY=..."; exit 1; }
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources
 	cp Info.plist $@/Contents/Info.plist
+	plutil -replace CFBundleShortVersionString -string "$(VERSION)" $@/Contents/Info.plist
+	plutil -replace CFBundleVersion -string "$(BUNDLE_VERSION)" $@/Contents/Info.plist
 	cp $(MENUBAR_PDF) $(APP_ICON) $@/Contents/Resources/
 	clang $(CFLAGS) -framework AppKit -framework Carbon -framework ServiceManagement \
 	    -framework UniformTypeIdentifiers \
 	    -o $@/Contents/MacOS/$(EXE) halves.m $(LIB_SRCS)
 	codesign --force --sign "$(IDENTITY)" $@
+
+$(VERSION_STAMP): FORCE
+	@mkdir -p build
+	@echo "$(VERSION)" | cmp -s - $@ || echo "$(VERSION)" > $@
+
+version:
+	@echo "$(VERSION)"
 
 $(RENDER): tools/render.m
 	@mkdir -p build

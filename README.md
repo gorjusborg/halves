@@ -21,7 +21,13 @@ make restart    # quit and reopen the installed copy
 make uninstall
 make log        # follow its log
 make test       # run the unit tests (needs Xcode)
+make version    # print the version the build will get
 ```
+
+The version comes from git, not from any file: a build on tag `v1.2.0` is
+`1.2.0`, and later commits are `1.2.0-3-g<commit>` (plus `-dirty` with
+uncommitted changes). To release, tag the commit `vX.Y.Z`. Building without
+git, pass `make VERSION=1.2.3`.
 
 To start Halves when you log in, choose "Start at Login" in its menu bar menu.
 Do this from the installed copy: the login item remembers where the app was

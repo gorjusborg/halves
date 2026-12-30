@@ -424,6 +424,8 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
 
 // The standard About panel: icon, name and version from Info.plist, the
 // copyright from NSHumanReadableCopyright, and the license notice below.
+// The build version (CFBundleVersion) is left out: the Makefile derives it from
+// the version, so it would only repeat part of it.
 - (void)showAbout:(id)sender {
     (void)sender;
     NSMutableParagraphStyle *centered = [[NSMutableParagraphStyle alloc] init];
@@ -449,7 +451,10 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
 
     // A menu bar app is never frontmost; bring it forward so the panel is visible.
     [NSApp activateIgnoringOtherApps:YES];
-    [NSApp orderFrontStandardAboutPanelWithOptions:@{NSAboutPanelOptionCredits : credits}];
+    [NSApp orderFrontStandardAboutPanelWithOptions:@{
+        NSAboutPanelOptionCredits : credits,
+        NSAboutPanelOptionVersion : @"",
+    }];
 }
 
 - (void)openAccessibility:(id)sender {

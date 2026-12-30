@@ -36,8 +36,9 @@ Privacy & Security ▸ Accessibility.
 ## Configuration
 
 `~/.config/halves/config.json`. It is read at launch; after editing it, choose
-"Reload Config" in the menu bar. "Open Config…" creates it with the defaults if
-it is missing.
+"Reload Config" in the menu bar. "Open Config…" opens it in your default
+plain-text editor (TextEdit unless you have changed it), and "Show Config in
+Finder" reveals it. Both create it with the defaults if it is missing.
 
 ```json
 {
@@ -63,7 +64,8 @@ turn the menu bar icon into a warning triangle and are listed in its menu.
 
 ## Menu bar
 
-Open Config…, Reload Config, Start at Login, Quit Halves. Start at Login can
+Open Config…, Show Config in Finder, Reload Config, Start at Login, Quit
+Halves. Start at Login can
 also be switched off in System Settings ▸ General ▸ Login Items; the menu then
 shows it as off there, and choosing it opens that page. Quit stays quit until
 the next login (if Start at Login is on) or until you open

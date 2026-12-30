@@ -7,15 +7,18 @@
 //
 // Hotkeys come from ~/.config/halves/config.json (see README.md), which is
 // read at launch and again on Reload Config. A menu bar icon offers Open Config,
-// Reload Config and Quit, and turns into a warning when something is wrong.
+// Show Config in Finder, Reload Config, Start at Login and Quit, and turns into
+// a warning when something is wrong.
 //
 // Frameworks only: AppKit (screens, menu bar, run loop), ApplicationServices
-// (Accessibility), Carbon (global hotkeys, keyboard layout).
+// (Accessibility), Carbon (global hotkeys, keyboard layout), ServiceManagement
+// (login item), UniformTypeIdentifiers (finding the plain-text editor).
 
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import <Carbon/Carbon.h>
 #import <ServiceManagement/ServiceManagement.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #import "geometry.h"
 #import "hotkey.h"
@@ -391,6 +394,7 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
     if (!_trusted || _problems.count) [menu addItem:NSMenuItem.separatorItem];
 
     [self addItem:@"Open Config…" action:@selector(openConfig:) key:@"," to:menu];
+    [self addItem:@"Show Config in Finder" action:@selector(showConfig:) key:@"" to:menu];
     [self addItem:@"Reload Config" action:@selector(reloadConfig:) key:@"r" to:menu];
     [menu addItem:NSMenuItem.separatorItem];
 
@@ -415,8 +419,8 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
     [NSWorkspace.sharedWorkspace openURL:url];
 }
 
-- (void)openConfig:(id)sender {
-    (void)sender;
+// The config file's URL, after writing one with the defaults if there is none.
+- (NSURL *)ensureConfig {
     NSString *path = ConfigPath();
     if (![NSFileManager.defaultManager fileExistsAtPath:path]) {
         [NSFileManager.defaultManager createDirectoryAtPath:ConfigDir()
@@ -430,7 +434,29 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
         [json appendString:@"  }\n}\n"];
         [json writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
     }
-    [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:path]];
+    return [NSURL fileURLWithPath:path];
+}
+
+- (void)openConfig:(id)sender {
+    (void)sender;
+    NSURL *url = [self ensureConfig];
+    // Open it in the plain-text editor rather than the app that claims .json,
+    // which is Xcode wherever Xcode is installed.
+    NSWorkspace *ws = NSWorkspace.sharedWorkspace;
+    NSURL *editor = [ws URLForApplicationToOpenContentType:UTTypePlainText];
+    if (editor) {
+        [ws openURLs:@[ url ]
+            withApplicationAtURL:editor
+                   configuration:[NSWorkspaceOpenConfiguration configuration]
+               completionHandler:nil];
+    } else {
+        [ws openURL:url];
+    }
+}
+
+- (void)showConfig:(id)sender {
+    (void)sender;
+    [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[ [self ensureConfig] ]];
 }
 
 - (void)reloadConfig:(id)sender {

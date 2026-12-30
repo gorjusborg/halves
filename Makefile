@@ -28,6 +28,7 @@ $(BUNDLE): halves.m $(LIB_SRCS) $(LIB_HDRS) Info.plist
 	mkdir -p $@/Contents/MacOS
 	cp Info.plist $@/Contents/Info.plist
 	clang $(CFLAGS) -framework AppKit -framework Carbon -framework ServiceManagement \
+	    -framework UniformTypeIdentifiers \
 	    -o $@/Contents/MacOS/$(EXE) halves.m $(LIB_SRCS)
 	codesign --force --sign "$(IDENTITY)" $@
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="512" height="512" viewBox="0 0 512 512">
+  <title>Halves</title>
+  <!-- An H drawn as two halves: outer lines full height, inner lines broken at the middle.
+       Lines are 32 wide; gaps between them are 68, 40, 68. Centered on (256, 256):
+       x 104–408, y 138–374; the break spans y 196–316. -->
+  <g stroke="#ffffff" stroke-width="32">
+    <line id="left"               x1="120" y1="138" x2="120" y2="374"/>
+    <line id="right"              x1="392" y1="138" x2="392" y2="374"/>
+    <line id="inner-left-top"     x1="220" y1="138" x2="220" y2="196"/>
+    <line id="inner-left-bottom"  x1="220" y1="316" x2="220" y2="374"/>
+    <line id="inner-right-top"    x1="292" y1="138" x2="292" y2="196"/>
+    <line id="inner-right-bottom" x1="292" y1="316" x2="292" y2="374"/>
+  </g>
+</svg>

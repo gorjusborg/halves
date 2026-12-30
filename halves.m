@@ -370,8 +370,14 @@ static OSStatus OnHotKey(EventHandlerCallRef next, EventRef event, void *ctx) {
 
 - (void)updateIcon {
     BOOL ok = _trusted && _problems.count == 0;
-    NSString *symbol = ok ? @"rectangle.split.2x1" : @"exclamationmark.triangle";
-    NSImage *image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:@"Halves"];
+    // The logo, rendered from halves.svg into the bundle's Resources. The
+    // system symbol stands in when the app is run outside its bundle.
+    NSImage *image = ok ? [NSBundle.mainBundle imageForResource:@"menubar"] : nil;
+    if (!image) {
+        NSString *symbol = ok ? @"rectangle.split.2x1" : @"exclamationmark.triangle";
+        image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:@"Halves"];
+    }
+    image.accessibilityDescription = @"Halves";
     image.template = YES;
     _statusItem.button.image = image;
     _statusItem.button.toolTip = ok ? @"Halves" : @"Halves: needs attention";

@@ -18,19 +18,37 @@ TEST_BUNDLE := build/HalvesTests.xctest
 TEST_EXE    := $(TEST_BUNDLE)/Contents/MacOS/HalvesTests
 XCTEST_FW   := $(shell xcrun --sdk macosx --show-sdk-platform-path)/Developer/Library/Frameworks
 
+# Images rendered from halves.svg by tools/render.m, a build-time tool for this Mac only.
+LOGO        := halves.svg
+RENDER      := build/render
+MENUBAR_PDF := build/menubar.pdf
+APP_ICON    := build/AppIcon.icns
+
 .PHONY: all run test install uninstall restart stop log clean
 
 all: $(BUNDLE)
 
-$(BUNDLE): halves.m $(LIB_SRCS) $(LIB_HDRS) Info.plist
+$(BUNDLE): halves.m $(LIB_SRCS) $(LIB_HDRS) Info.plist $(MENUBAR_PDF) $(APP_ICON)
 	@test -n "$(IDENTITY)" || { echo "no code signing identity found; set IDENTITY=..."; exit 1; }
 	rm -rf $@
-	mkdir -p $@/Contents/MacOS
+	mkdir -p $@/Contents/MacOS $@/Contents/Resources
 	cp Info.plist $@/Contents/Info.plist
+	cp $(MENUBAR_PDF) $(APP_ICON) $@/Contents/Resources/
 	clang $(CFLAGS) -framework AppKit -framework Carbon -framework ServiceManagement \
 	    -framework UniformTypeIdentifiers \
 	    -o $@/Contents/MacOS/$(EXE) halves.m $(LIB_SRCS)
 	codesign --force --sign "$(IDENTITY)" $@
+
+$(RENDER): tools/render.m
+	@mkdir -p build
+	clang -O2 -fobjc-arc -Wall -Wextra -framework AppKit -o $@ $<
+
+$(MENUBAR_PDF): $(LOGO) $(RENDER)
+	$(RENDER) menubar $(LOGO) $@
+
+$(APP_ICON): $(LOGO) $(RENDER)
+	$(RENDER) appicon $(LOGO) build/AppIcon.iconset
+	iconutil -c icns build/AppIcon.iconset -o $@
 
 # Unit tests (XCTest) for the code in LIB_SRCS. Needs Xcode, not just the Command Line Tools.
 # Runs the tests natively, then the Intel slice under Rosetta (skipped if Rosetta is not installed).

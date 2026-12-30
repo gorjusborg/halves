@@ -8,6 +8,8 @@
 	<string>Halves</string>
 	<key>CFBundleExecutable</key>
 	<string>halves</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleVersion</key>

@@ -28,6 +28,10 @@ Do this from the installed copy: the login item remembers where the app was
 when you turned it on. Turn it off before `make uninstall`, or System Settings
 ▸ General ▸ Login Items keeps an entry for the deleted app.
 
+The menu bar icon and the app icon are drawn from `halves.svg` at build time by
+`tools/render.m` (into `build/menubar.pdf` and `build/AppIcon.icns`); edit the
+SVG and run `make` to update both.
+
 Signing uses the first "Apple Development" identity in your keychain
 (override with `make IDENTITY="..."`). A stable signature keeps the
 Accessibility permission across rebuilds; grant it once in System Settings ▸

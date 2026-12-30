@@ -74,3 +74,12 @@ also be switched off in System Settings ▸ General ▸ Login Items; the menu th
 shows it as off there, and choosing it opens that page. Quit stays quit until
 the next login (if Start at Login is on) or until you open
 `~/Applications/Halves.app`. Halves is not restarted if it crashes.
+
+## License
+
+Copyright (C) 2026 Brandon Atkinson
+
+Halves is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See [LICENSE](LICENSE).

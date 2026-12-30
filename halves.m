@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Brandon Atkinson
+// SPDX-License-Identifier: GPL-3.0-or-later
 // halves — snap the focused window to screen halves, across multiple displays.
 //
 //   left      left half; if already there, right half of the display to the west

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Brandon Atkinson
+// SPDX-License-Identifier: GPL-3.0-or-later
 #import "geometry.h"
 
 // How close a window must be to a target frame to count as "already there".

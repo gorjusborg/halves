@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Brandon Atkinson
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Window and display geometry, free of AppKit and Accessibility so it can be
 // tested. All frames are in Accessibility coordinates: global, origin at the
 // top-left of the primary display, y growing downward.

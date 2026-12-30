@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Brandon Atkinson
+// SPDX-License-Identifier: GPL-3.0-or-later
 #import <Carbon/Carbon.h>
 #import <XCTest/XCTest.h>
 

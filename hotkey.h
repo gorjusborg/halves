@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Brandon Atkinson
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Hotkey parsing.
 //
 // A hotkey is "mod+mod+key", case-insensitive, e.g. "cmd+left", "ctrl+alt+h",

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Brandon Atkinson
+// SPDX-License-Identifier: GPL-3.0-or-later
 // render — build-time tool that turns halves.svg into the app's images.
 //
 //   render menubar <logo.svg> <out.pdf>      menu bar template image (vector PDF)

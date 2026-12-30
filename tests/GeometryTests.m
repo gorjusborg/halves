@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Brandon Atkinson
+// SPDX-License-Identifier: GPL-3.0-or-later
 #import <XCTest/XCTest.h>
 
 #import "geometry.h"
